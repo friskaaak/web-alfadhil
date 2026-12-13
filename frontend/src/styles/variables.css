@@ -1,0 +1,69 @@
+:root {
+  /* Palet Warna Utama Pondok Pesantren AL-FADHIL */
+  --color-deep-green: #14532D;      /* Warna utama */
+  --color-primary-green: #166534;   /* Tombol dan navigasi */
+  --color-emerald-green: #15803D;   /* Aksen sekunder */
+  --color-pure-white: #FFFFFF;      /* Background */
+  --color-gold-yellow: #EAB308;     /* Aksen premium */
+  --color-charcoal-black: #171717;  /* Teks utama */
+  --color-light-green: #F0FDF4;     /* Background section */
+  --color-soft-gray: #F5F5F5;       /* Background alternatif */
+
+  /* Variasi Opasitas Terukur */
+  --color-text-muted: rgba(23, 23, 23, 0.68);
+  --color-text-subtle: rgba(23, 23, 23, 0.50);
+  --color-border-light: rgba(23, 23, 23, 0.10);
+  --color-border-green: rgba(20, 83, 45, 0.18);
+
+  /* Typography */
+  --font-heading: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  /* Skala Ukuran Font */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: clamp(1.5rem, 2.2vw, 1.875rem);
+  --text-3xl: clamp(1.875rem, 3vw, 2.5rem);
+  --text-hero: clamp(2.125rem, 3.8vw, 3.25rem);
+
+  --leading-tight: 1.22;
+  --leading-snug: 1.38;
+  --leading-relaxed: 1.72;
+  --tracking-tight: -0.02em;
+  --tracking-wide: 0.08em;
+
+  /* Spacing & Layout */
+  --space-xs: 0.25rem;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2rem;
+  --space-2xl: 3rem;
+  --space-3xl: 4.5rem;
+  --space-4xl: 6rem;
+
+  --navbar-height: 78px;
+  --sidebar-width: 264px;
+  --container-max: 1240px;
+
+  /* Border Radius */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-pill: 9999px;
+  --radius-arch: 140px 140px 14px 14px;
+
+  /* Shadows */
+  --shadow-xs: 0 1px 2px rgba(23, 23, 23, 0.04);
+  --shadow-sm: 0 4px 12px rgba(20, 83, 45, 0.06);
+  --shadow-md: 0 10px 28px rgba(20, 83, 45, 0.09);
+  --shadow-lg: 0 20px 44px rgba(20, 83, 45, 0.12);
+
+  /* Transitions */
+  --transition-fast: 160ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-base: 260ms cubic-bezier(0.4, 0, 0.2, 1);
+}
