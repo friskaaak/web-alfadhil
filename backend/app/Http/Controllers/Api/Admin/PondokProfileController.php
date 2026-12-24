@@ -3,85 +3,113 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Admin\UpdatePondokProfileRequest;
-use App\Http\Resources\PondokProfileResource;
 use App\Models\PondokProfile;
+use App\Services\CloudinaryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 
 class PondokProfileController extends Controller
 {
+    private const IMAGE_FIELDS = ['hero_image', 'profile_image', 'qris_image'];
+
     public function show(): JsonResponse
     {
-        $profile = PondokProfile::firstOrCreate(
-            ['id' => 1],
-            ['name' => 'Pondok Pesantren AL-FADHIL']
-        );
+        $profile = PondokProfile::first();
 
         return response()->json([
-            'success' => true,
-            'message' => 'Data profil pondok berhasil dimuat.',
-            'data' => new PondokProfileResource($profile),
+            'data' => $profile,
         ]);
     }
 
-    public function update(UpdatePondokProfileRequest $request): JsonResponse
+    public function update(Request $request, CloudinaryService $cloudinary): JsonResponse
     {
-        $profile = PondokProfile::firstOrCreate(
-            ['id' => 1],
-            ['name' => 'Pondok Pesantren AL-FADHIL']
-        );
-
-        $profile->update($request->validated());
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Profil Pondok Pesantren AL-FADHIL berhasil diperbarui.',
-            'data' => new PondokProfileResource($profile->fresh()),
-        ]);
-    }
-
-    public function uploadImages(Request $request): JsonResponse
-    {
-        $request->validate([
-            'hero_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
-            'profile_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
-            'qris_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
-            'remove_qris' => ['nullable', 'boolean'],
-        ], [
-            'hero_image.max' => 'Ukuran foto utama hero maksimal 3 MB.',
-            'profile_image.max' => 'Ukuran foto profil pondok maksimal 3 MB.',
-            'qris_image.max' => 'Ukuran gambar QRIS maksimal 2 MB.',
-        ]);
-
-        $profile = PondokProfile::firstOrCreate(
-            ['id' => 1],
-            ['name' => 'Pondok Pesantren AL-FADHIL']
-        );
-
-        foreach (['hero_image', 'profile_image', 'qris_image'] as $field) {
+        $imageRules = [];
+        foreach (self::IMAGE_FIELDS as $field) {
             if ($request->hasFile($field)) {
-                if ($profile->$field && Storage::disk('public')->exists($profile->$field)) {
-                    Storage::disk('public')->delete($profile->$field);
+                $imageRules[$field] = ['image', 'mimes:jpg,jpeg,png,webp', 'max:3072'];
+            }
+        }
+        if (!empty($imageRules)) {
+            $request->validate($imageRules);
+        }
+
+        $profile = PondokProfile::first() ?? new PondokProfile();
+        $fillable = $profile->getFillable();
+        $casts = $profile->getCasts();
+
+        $data = $request->only($fillable);
+
+        foreach (self::IMAGE_FIELDS as $field) {
+            unset($data[$field]);
+        }
+
+        // Decode otomatis jika field bertipe array/json dikirim sebagai string lewat FormData
+        foreach ($data as $key => $value) {
+            if (
+                is_string($value) &&
+                isset($casts[$key]) &&
+                in_array($casts[$key], ['array', 'json', 'object'], true)
+            ) {
+                $decoded = json_decode($value, true);
+                if (json_last_error() === JSON_ERROR_NONE) {
+                    $data[$key] = $decoded;
                 }
-                $profile->$field = $request->file($field)->store('pondok', 'public');
             }
         }
 
-        if ($request->boolean('remove_qris') && $profile->qris_image) {
-            if (Storage::disk('public')->exists($profile->qris_image)) {
-                Storage::disk('public')->delete($profile->qris_image);
+        $newUrls = [];
+        $oldFilesToDelete = [];
+
+        try {
+            foreach (self::IMAGE_FIELDS as $field) {
+                if ($request->hasFile($field)) {
+                    $newUrls[$field] = $cloudinary->upload($request->file($field), 'profile');
+                    if (!empty($profile->$field)) {
+                        $oldFilesToDelete[] = $profile->$field;
+                    }
+                }
             }
-            $profile->qris_image = null;
+
+            $profile->fill($data);
+            foreach ($newUrls as $field => $url) {
+                $profile->$field = $url;
+            }
+            $profile->save();
+        } catch (RuntimeException $e) {
+            foreach ($newUrls as $url) {
+                $this->deleteFile($url, $cloudinary);
+            }
+
+            return response()->json([
+                'message' => $e->getMessage(),
+            ], 500);
         }
 
-        $profile->save();
+        foreach ($oldFilesToDelete as $oldPath) {
+            $this->deleteFile($oldPath, $cloudinary);
+        }
 
         return response()->json([
-            'success' => true,
-            'message' => 'Media gambar profil pondok berhasil diperbarui.',
-            'data' => new PondokProfileResource($profile->fresh()),
+            'message' => 'Profil pondok berhasil diperbarui.',
+            'data' => $profile->fresh(),
         ]);
+    }
+
+    private function deleteFile(?string $path, CloudinaryService $cloudinary): void
+    {
+        if (!$path) {
+            return;
+        }
+
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+            $cloudinary->delete($path);
+            return;
+        }
+
+        if (Storage::disk('public')->exists($path)) {
+            Storage::disk('public')->delete($path);
+        }
     }
 }

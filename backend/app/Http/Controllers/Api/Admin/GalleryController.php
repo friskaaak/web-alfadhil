@@ -3,156 +3,171 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Admin\StoreGalleryPhotoRequest;
-use App\Http\Resources\GalleryCategoryResource;
-use App\Http\Resources\GalleryPhotoResource;
-use App\Models\GalleryCategory;
 use App\Models\GalleryPhoto;
+use App\Services\CloudinaryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
+use RuntimeException;
 
 class GalleryController extends Controller
 {
-    public function categories(): JsonResponse
+    public function publicIndex(Request $request): JsonResponse
     {
-        $categories = GalleryCategory::withCount('photos')->orderBy('id')->get();
+        $fillable = (new GalleryPhoto())->getFillable();
+        $query = GalleryPhoto::query();
+
+        if (in_array('is_active', $fillable, true)) {
+            $query->where('is_active', true);
+        }
+
+        if ($request->filled('category') && in_array('category', $fillable, true)) {
+            $query->where('category', $request->input('category'));
+        }
+
+        if (in_array('sort_order', $fillable, true)) {
+            $query->orderBy('sort_order', 'asc');
+        }
 
         return response()->json([
-            'success' => true,
-            'message' => 'Kategori galeri berhasil dimuat.',
-            'data' => GalleryCategoryResource::collection($categories),
+            'data' => $query->orderBy('id', 'desc')->get(),
         ]);
     }
 
-    public function storeCategory(Request $request): JsonResponse
+    public function adminIndex(Request $request): JsonResponse
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:100', 'unique:gallery_categories,name'],
-        ], [
-            'name.required' => 'Nama kategori galeri wajib diisi.',
-            'name.unique' => 'Kategori galeri dengan nama tersebut sudah ada.',
-        ]);
+        $fillable = (new GalleryPhoto())->getFillable();
+        $query = GalleryPhoto::query();
 
-        $category = GalleryCategory::create([
-            'name' => $validated['name'],
-            'slug' => Str::slug($validated['name']),
-        ]);
+        if ($request->filled('search') && in_array('title', $fillable, true)) {
+            $search = $request->input('search');
+            $query->where('title', 'like', "%{$search}%");
+        }
 
-        $category->loadCount('photos');
+        if ($request->filled('category') && in_array('category', $fillable, true)) {
+            $query->where('category', $request->input('category'));
+        }
+
+        if (in_array('sort_order', $fillable, true)) {
+            $query->orderBy('sort_order', 'asc');
+        }
 
         return response()->json([
-            'success' => true,
-            'message' => 'Kategori galeri berhasil ditambahkan.',
-            'data' => new GalleryCategoryResource($category),
-        ], 201);
+            'data' => $query->orderBy('id', 'desc')->get(),
+        ]);
     }
 
-    public function destroyCategory(GalleryCategory $galleryCategory): JsonResponse
+    public function store(Request $request, CloudinaryService $cloudinary): JsonResponse
     {
-        if ($galleryCategory->photos()->exists()) {
+        $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
+        ]);
+
+        $fillable = (new GalleryPhoto())->getFillable();
+        $data = $request->only($fillable);
+        unset($data['image_path']);
+
+        if (in_array('is_active', $fillable, true)) {
+            $data['is_active'] = $request->has('is_active') ? $request->boolean('is_active') : true;
+        }
+
+        $uploadedUrl = null;
+
+        try {
+            $uploadedUrl = $cloudinary->upload($request->file('image'), 'gallery');
+            $data['image_path'] = $uploadedUrl;
+
+            $photo = GalleryPhoto::create($data);
+        } catch (RuntimeException $e) {
+            $this->deleteFile($uploadedUrl, $cloudinary);
+
             return response()->json([
-                'success' => false,
-                'message' => 'Kategori tidak dapat dihapus karena masih memiliki foto dokumentasi.',
-            ], 422);
+                'message' => $e->getMessage(),
+            ], 500);
         }
 
-        $galleryCategory->delete();
-
         return response()->json([
-            'success' => true,
-            'message' => 'Kategori galeri berhasil dihapus.',
-        ]);
-    }
-
-    public function index(Request $request): JsonResponse
-    {
-        $query = GalleryPhoto::with('category')
-            ->orderByDesc('event_date')
-            ->orderByDesc('id');
-
-        if ($request->filled('category_id')) {
-            $query->where('gallery_category_id', (int) $request->input('category_id'));
-        }
-
-        $perPage = min(max((int) $request->input('per_page', 16), 1), 50);
-        $paginated = $query->paginate($perPage);
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Daftar foto galeri berhasil dimuat.',
-            'data' => GalleryPhotoResource::collection($paginated->items()),
-            'meta' => [
-                'current_page' => $paginated->currentPage(),
-                'last_page' => $paginated->lastPage(),
-                'per_page' => $paginated->perPage(),
-                'total' => $paginated->total(),
-            ],
-        ]);
-    }
-
-    public function store(StoreGalleryPhotoRequest $request): JsonResponse
-    {
-        $validated = $request->validated();
-        $imagePath = $request->file('image')->store('gallery', 'public');
-
-        $photo = GalleryPhoto::create([
-            'gallery_category_id' => $validated['gallery_category_id'],
-            'title' => $validated['title'],
-            'description' => $validated['description'] ?? null,
-            'event_date' => $validated['event_date'] ?? null,
-            'image_path' => $imagePath,
-        ]);
-
-        $photo->load('category');
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Foto dokumentasi acara berhasil diunggah ke galeri.',
-            'data' => new GalleryPhotoResource($photo),
+            'message' => 'Foto galeri berhasil ditambahkan.',
+            'data' => $photo,
         ], 201);
     }
 
-    public function update(StoreGalleryPhotoRequest $request, GalleryPhoto $galleryPhoto): JsonResponse
-    {
-        $validated = $request->validated();
-
-        $updateData = [
-            'gallery_category_id' => $validated['gallery_category_id'],
-            'title' => $validated['title'],
-            'description' => $validated['description'] ?? null,
-            'event_date' => $validated['event_date'] ?? null,
+    public function update(
+        Request $request,
+        GalleryPhoto $photo,
+        CloudinaryService $cloudinary
+    ): JsonResponse {
+        $rules = [
+            'title' => ['sometimes', 'required', 'string', 'max:255'],
         ];
-
         if ($request->hasFile('image')) {
-            if ($galleryPhoto->image_path && Storage::disk('public')->exists($galleryPhoto->image_path)) {
-                Storage::disk('public')->delete($galleryPhoto->image_path);
-            }
-            $updateData['image_path'] = $request->file('image')->store('gallery', 'public');
+            $rules['image'] = ['image', 'mimes:jpg,jpeg,png,webp', 'max:3072'];
+        }
+        $request->validate($rules);
+
+        $fillable = $photo->getFillable();
+        $data = $request->only($fillable);
+        unset($data['image_path']);
+
+        if (in_array('is_active', $fillable, true) && $request->has('is_active')) {
+            $data['is_active'] = $request->boolean('is_active');
         }
 
-        $galleryPhoto->update($updateData);
-        $galleryPhoto->load('category');
+        $oldImage = $photo->image_path;
+        $uploadedUrl = null;
+
+        try {
+            if ($request->hasFile('image')) {
+                $uploadedUrl = $cloudinary->upload($request->file('image'), 'gallery');
+                $data['image_path'] = $uploadedUrl;
+            }
+
+            $photo->update($data);
+        } catch (RuntimeException $e) {
+            $this->deleteFile($uploadedUrl, $cloudinary);
+
+            return response()->json([
+                'message' => $e->getMessage(),
+            ], 500);
+        }
+
+        if ($uploadedUrl && $oldImage) {
+            $this->deleteFile($oldImage, $cloudinary);
+        }
 
         return response()->json([
-            'success' => true,
-            'message' => 'Informasi foto galeri berhasil diperbarui.',
-            'data' => new GalleryPhotoResource($galleryPhoto),
+            'message' => 'Foto galeri berhasil diperbarui.',
+            'data' => $photo->fresh(),
         ]);
     }
 
-    public function destroy(GalleryPhoto $galleryPhoto): JsonResponse
-    {
-        if ($galleryPhoto->image_path && Storage::disk('public')->exists($galleryPhoto->image_path)) {
-            Storage::disk('public')->delete($galleryPhoto->image_path);
-        }
-
-        $galleryPhoto->delete();
+    public function destroy(
+        GalleryPhoto $photo,
+        CloudinaryService $cloudinary
+    ): JsonResponse {
+        $oldImage = $photo->image_path;
+        $photo->delete();
+        $this->deleteFile($oldImage, $cloudinary);
 
         return response()->json([
-            'success' => true,
             'message' => 'Foto galeri berhasil dihapus.',
         ]);
+    }
+
+    private function deleteFile(?string $path, CloudinaryService $cloudinary): void
+    {
+        if (!$path) {
+            return;
+        }
+
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+            $cloudinary->delete($path);
+            return;
+        }
+
+        if (Storage::disk('public')->exists($path)) {
+            Storage::disk('public')->delete($path);
+        }
     }
 }

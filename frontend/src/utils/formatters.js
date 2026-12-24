@@ -31,6 +31,9 @@ export function getStorageUrl(path, fallbackLabel = 'Pondok Pesantren AL-FADHIL'
   if (!path) return createPlaceholderVisual(fallbackLabel);
   if (path.startsWith('http://') || path.startsWith('https://') || path.startsWith('data:')) {
     return path;
+  if (path && (path.startsWith('http://') || path.startsWith('https://') || path.startsWith('data:'))) {
+  return path;
+}
   }
   const cleanPath = path.replace(/^\/?(storage\/)?/, '');
   return `${STORAGE_BASE}/${cleanPath}`;
