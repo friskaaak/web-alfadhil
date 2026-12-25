@@ -8,7 +8,7 @@ export default function BrandLogo({ variant = 'dark' }) {
   return (
     <div className="d-inline-flex align-items-center gap-2 text-decoration-none">
       <img
-  src="/logo-ALFADHIL.svg"
+  src="/logo-alfadhil.svg"
   alt="Logo Pondok Pesantren ALFADHIL ARROZI"
   style={{
     height: '46px',
