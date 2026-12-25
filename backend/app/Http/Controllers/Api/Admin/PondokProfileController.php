@@ -8,7 +8,7 @@ use App\Services\CloudinaryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use RuntimeException;
+use Throwable;
 
 class PondokProfileController extends Controller
 {
@@ -19,8 +19,14 @@ class PondokProfileController extends Controller
         $profile = PondokProfile::first();
 
         return response()->json([
+            'success' => true,
             'data' => $profile,
         ]);
+    }
+
+    public function uploadImages(Request $request, CloudinaryService $cloudinary): JsonResponse
+    {
+        return $this->update($request, $cloudinary);
     }
 
     public function update(Request $request, CloudinaryService $cloudinary): JsonResponse
@@ -77,21 +83,31 @@ class PondokProfileController extends Controller
                 $profile->$field = $url;
             }
             $profile->save();
-        } catch (RuntimeException $e) {
+        } catch (Throwable $e) {
             foreach ($newUrls as $url) {
-                $this->deleteFile($url, $cloudinary);
+                try {
+                    $this->deleteFile($url, $cloudinary);
+                } catch (Throwable) {
+                    // Jangan tutupi error utama jika rollback gagal
+                }
             }
 
             return response()->json([
-                'message' => $e->getMessage(),
+                'success' => false,
+                'message' => class_basename($e) . ': ' . $e->getMessage(),
             ], 500);
         }
 
         foreach ($oldFilesToDelete as $oldPath) {
-            $this->deleteFile($oldPath, $cloudinary);
+            try {
+                $this->deleteFile($oldPath, $cloudinary);
+            } catch (Throwable) {
+                // Abaikan gagal hapus foto lama agar simpan foto baru tetap sukses
+            }
         }
 
         return response()->json([
+            'success' => true,
             'message' => 'Profil pondok berhasil diperbarui.',
             'data' => $profile->fresh(),
         ]);
