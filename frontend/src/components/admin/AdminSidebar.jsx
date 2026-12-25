@@ -29,8 +29,12 @@ const ADMIN_MENU = [
 export default function AdminSidebar({ mobileOpen, onClose, onLogout }) {
   const sidebarInner = (
     <div
-      className="d-flex flex-column h-100 bg-deep-green text-white"
-      style={{ width: 'var(--sidebar-width)' }}
+      className="d-flex flex-column bg-deep-green text-white"
+      style={{
+        width: 'var(--sidebar-width)',
+        height: '100%',
+        overflow: 'hidden',
+      }}
     >
       {/* Header Brand */}
       <div
@@ -134,9 +138,20 @@ export default function AdminSidebar({ mobileOpen, onClose, onLogout }) {
 
   return (
     <>
-      {/* Sidebar Desktop Tetap */}
+      {/* Ruang pengganjal desktop agar konten kanan tidak tertimpa sidebar */}
+      <div
+        className="d-none d-lg-block flex-shrink-0"
+        style={{ width: 'var(--sidebar-width)' }}
+        aria-hidden="true"
+      />
+
+      {/* Sidebar Desktop terkunci penuh dari atas sampai bawah layar */}
       <aside
-        className="d-none d-lg-block flex-shrink-0 position-sticky top-0 align-self-start vh-100"
+        className="d-none d-lg-block position-fixed top-0 bottom-0 start-0"
+        style={{
+          width: 'var(--sidebar-width)',
+          zIndex: 1030,
+        }}
       >
         {sidebarInner}
       </aside>
@@ -148,7 +163,11 @@ export default function AdminSidebar({ mobileOpen, onClose, onLogout }) {
           style={{ backgroundColor: 'rgba(0, 0, 0, 0.55)', zIndex: 1055 }}
           onClick={onClose}
         >
-          <div className="h-100" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="h-100"
+            style={{ width: 'var(--sidebar-width)' }}
+            onClick={(e) => e.stopPropagation()}
+          >
             {sidebarInner}
           </div>
         </div>
