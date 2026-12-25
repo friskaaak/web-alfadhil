@@ -35,10 +35,10 @@ return [
         ],
     ],
 
-    'cloudinary' => [
-        'cloud_name' => env('zwtcrq6o'),
-        'api_key' => env('614239675958873'),
-        'api_secret' => env('m9sBKA3_IZQKty95j7usMsTZzo8'),
+   'cloudinary' => [
+        'cloud_name' => env('CLOUDINARY_CLOUD_NAME'),
+        'api_key' => env('CLOUDINARY_API_KEY'),
+        'api_secret' => env('CLOUDINARY_API_SECRET'),
         'folder' => env('CLOUDINARY_FOLDER', 'al-fadhil'),
     ],
 
