@@ -34,7 +34,7 @@ export default function AdminSidebar({ mobileOpen, onClose, onLogout }) {
     >
       {/* Header Brand */}
       <div
-        className="px-4 d-flex align-items-center justify-content-between"
+        className="px-4 d-flex align-items-center justify-content-between flex-shrink-0"
         style={{
           height: 'var(--navbar-height)',
           borderBottom: '1px solid rgba(255, 255, 255, 0.12)',
@@ -56,7 +56,7 @@ export default function AdminSidebar({ mobileOpen, onClose, onLogout }) {
       </div>
 
       {/* Daftar Menu Navigasi */}
-      <div className="flex-grow-1 overflow-auto px-3 py-4">
+      <div className="flex-grow-1 overflow-auto px-3 py-4" style={{ minHeight: 0 }}>
         <div
           className="px-3 mb-2 text-uppercase fw-semibold"
           style={{
@@ -99,7 +99,7 @@ export default function AdminSidebar({ mobileOpen, onClose, onLogout }) {
 
       {/* Footer Sidebar */}
       <div
-        className="p-3 d-flex flex-column gap-2"
+        className="p-3 d-flex flex-column gap-2 flex-shrink-0"
         style={{ borderTop: '1px solid rgba(255, 255, 255, 0.12)' }}
       >
         <Link
@@ -135,7 +135,11 @@ export default function AdminSidebar({ mobileOpen, onClose, onLogout }) {
   return (
     <>
       {/* Sidebar Desktop Tetap */}
-      <aside className="d-none d-lg-block flex-shrink-0">{sidebarInner}</aside>
+      <aside
+        className="d-none d-lg-block flex-shrink-0 position-sticky top-0 align-self-start vh-100"
+      >
+        {sidebarInner}
+      </aside>
 
       {/* Drawer Sidebar Mobile */}
       {mobileOpen && (
