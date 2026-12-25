@@ -53,10 +53,14 @@ function FacebookIcon({ size = 15 }) {
 
 const INITIAL_CONTACT_FORM = {
   name: '',
-  email: '',
+  whatsapp_number: '',
   subject: '',
   message: '',
 };
+
+function cleanWhatsAppNumber(rawValue) {
+  return String(rawValue || '').replace(/[\s\-()]+/g, '');
+}
 
 function extractGoogleMapsSrc(rawValue) {
   if (!rawValue) return '';
@@ -90,9 +94,12 @@ export default function ContactPage() {
 
   const validateFrontend = () => {
     const errors = {};
+    const cleanedWa = cleanWhatsAppNumber(form.whatsapp_number);
+
     if (!form.name.trim()) errors.name = 'Nama pengirim wajib diisi.';
-    if (!form.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
-      errors.email = 'Alamat email aktif yang valid wajib diisi.';
+    if (!cleanedWa || !/^(\+62|62|0)8[0-9]{7,13}$/.test(cleanedWa)) {
+      errors.whatsapp_number =
+        'Nomor WhatsApp aktif yang valid wajib diisi (contoh: 081234567890).';
     }
     if (!form.subject.trim()) errors.subject = 'Subjek pesan wajib diisi.';
     if (!form.message.trim() || form.message.trim().length < 5) {
@@ -111,7 +118,10 @@ export default function ContactPage() {
 
     setSubmitting(true);
     try {
-      await publicService.submitContactMessage(form);
+      await publicService.submitContactMessage({
+        ...form,
+        whatsapp_number: cleanWhatsAppNumber(form.whatsapp_number),
+      });
       setSubmitSuccess(true);
       setForm(INITIAL_CONTACT_FORM);
     } catch (err) {
@@ -311,7 +321,7 @@ export default function ContactPage() {
                       <strong>Pesan Berhasil Terkirim</strong>
                       <p className="small mb-0">
                         Terima kasih telah menghubungi Pondok Pesantren AL-FADHIL. Pengurus kami
-                        akan meninjau pesan Anda.
+                        akan meninjau pesan Anda dan menghubungi melalui WhatsApp.
                       </p>
                     </div>
                   </div>
@@ -346,21 +356,25 @@ export default function ContactPage() {
                     </div>
 
                     <div className="col-md-6">
-                      <label htmlFor="contact_email" className="form-label">
-                        Alamat Email <span className="text-danger">*</span>
+                      <label htmlFor="contact_whatsapp" className="form-label">
+                        Nomor WhatsApp <span className="text-danger">*</span>
                       </label>
                       <input
-                        type="email"
-                        id="contact_email"
-                        name="email"
-                        value={form.email}
+                        type="tel"
+                        inputMode="numeric"
+                        autoComplete="tel"
+                        id="contact_whatsapp"
+                        name="whatsapp_number"
+                        value={form.whatsapp_number}
                         onChange={handleChange}
-                        className={`form-control ${fieldErrors.email ? 'is-invalid' : ''}`}
-                        placeholder="nama@email.com"
+                        className={`form-control ${
+                          fieldErrors.whatsapp_number ? 'is-invalid' : ''
+                        }`}
+                        placeholder="Contoh: 081234567890"
                         disabled={submitting}
                       />
-                      {fieldErrors.email && (
-                        <div className="invalid-feedback">{fieldErrors.email}</div>
+                      {fieldErrors.whatsapp_number && (
+                        <div className="invalid-feedback">{fieldErrors.whatsapp_number}</div>
                       )}
                     </div>
 

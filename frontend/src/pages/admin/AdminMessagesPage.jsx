@@ -8,11 +8,12 @@ import {
   CheckCircle2,
   AlertCircle,
   X,
+  MessageCircle,
 } from 'lucide-react';
 import StatusBadge from '../../components/common/StatusBadge.jsx';
 import DataStateWrapper from '../../components/common/DataStateWrapper.jsx';
 import { adminService } from '../../services/adminService.js';
-import { formatDate } from '../../utils/formatters.js';
+import { formatDate, buildWhatsAppUrl } from '../../utils/formatters.js';
 
 export default function AdminMessagesPage() {
   const [messages, setMessages] = useState([]);
@@ -108,7 +109,7 @@ export default function AdminMessagesPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="form-control"
-                placeholder="Cari pengirim, email, atau subjek pesan..."
+                placeholder="Cari pengirim, nomor WA, atau subjek pesan..."
               />
             </div>
           </div>
@@ -151,7 +152,7 @@ export default function AdminMessagesPage() {
                     <td className="px-4">
                       <div className="small">{msg.name}</div>
                       <span className="text-muted fw-normal" style={{ fontSize: '0.75rem' }}>
-                        {msg.email}
+                        {msg.whatsapp_number || msg.email || '-'}
                       </span>
                     </td>
                     <td className="small">{msg.subject}</td>
@@ -205,7 +206,8 @@ export default function AdminMessagesPage() {
               <div>
                 <h5 className="fw-bold mb-1">{selectedMsg.subject}</h5>
                 <div className="small text-muted">
-                  Dari: <strong>{selectedMsg.name}</strong> ({selectedMsg.email}) &bull;{' '}
+                  Dari: <strong>{selectedMsg.name}</strong> (
+                  {selectedMsg.whatsapp_number || selectedMsg.email || '-'}) &bull;{' '}
                   {formatDate(selectedMsg.created_at)}
                 </div>
               </div>
@@ -226,15 +228,32 @@ export default function AdminMessagesPage() {
             </div>
 
             <div className="d-flex justify-content-between align-items-center">
-              <a
-                href={`mailto:${selectedMsg.email}?subject=Re: ${encodeURIComponent(
-                  selectedMsg.subject
-                )}`}
-                className="btn-alfadhil-outline btn-sm"
-              >
-                <Mail size={15} />
-                <span>Balas via Email</span>
-              </a>
+              {selectedMsg.whatsapp_number ? (
+                <a
+                  href={buildWhatsAppUrl(
+                    selectedMsg.whatsapp_number,
+                    `Assalamu'alaikum ${selectedMsg.name}, menanggapi pesan Anda mengenai "${selectedMsg.subject}" di website Pondok Pesantren AL-FADHIL:\n\n`
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-alfadhil-outline btn-sm"
+                >
+                  <MessageCircle size={15} />
+                  <span>Balas via WhatsApp</span>
+                </a>
+              ) : selectedMsg.email ? (
+                <a
+                  href={`mailto:${selectedMsg.email}?subject=Re: ${encodeURIComponent(
+                    selectedMsg.subject
+                  )}`}
+                  className="btn-alfadhil-outline btn-sm"
+                >
+                  <Mail size={15} />
+                  <span>Balas via Email</span>
+                </a>
+              ) : (
+                <div />
+              )}
               <button
                 type="button"
                 onClick={() => setSelectedMsg(null)}

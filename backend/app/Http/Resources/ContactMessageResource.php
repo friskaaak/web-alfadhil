@@ -12,6 +12,7 @@ class ContactMessageResource extends JsonResource
         return [
             'id' => $this->id,
             'name' => $this->name,
+            'whatsapp_number' => $this->whatsapp_number,
             'email' => $this->email,
             'subject' => $this->subject,
             'message' => $this->message,

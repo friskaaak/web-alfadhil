@@ -11,11 +11,20 @@ class StoreContactMessageRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('whatsapp_number') && $this->input('whatsapp_number') !== null) {
+            $cleaned = preg_replace('/[\s\-()]+/', '', (string) $this->input('whatsapp_number'));
+            $this->merge(['whatsapp_number' => $cleaned]);
+        }
+    }
+
     public function rules(): array
     {
         return [
             'name' => ['required', 'string', 'max:150'],
-            'email' => ['required', 'email', 'max:150'],
+            'whatsapp_number' => ['required', 'string', 'max:25', 'regex:/^(\+62|62|0)8[0-9]{7,13}$/'],
+            'email' => ['nullable', 'email', 'max:150'],
             'subject' => ['required', 'string', 'max:200'],
             'message' => ['required', 'string', 'min:5', 'max:3000'],
         ];
@@ -25,7 +34,9 @@ class StoreContactMessageRequest extends FormRequest
     {
         return [
             'name.required' => 'Nama pengirim wajib diisi.',
-            'email.required' => 'Alamat email wajib diisi.',
+            'whatsapp_number.required' => 'Nomor WhatsApp wajib diisi.',
+            'whatsapp_number.regex' => 'Format nomor WhatsApp tidak valid (contoh: 081234567890).',
+            'whatsapp_number.max' => 'Nomor WhatsApp maksimal 25 karakter.',
             'email.email' => 'Format alamat email tidak valid.',
             'subject.required' => 'Subjek pesan wajib diisi.',
             'message.required' => 'Isi pesan wajib ditulis.',
