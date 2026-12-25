@@ -7,32 +7,17 @@ export default function BrandLogo({ variant = 'dark' }) {
 
   return (
     <div className="d-inline-flex align-items-center gap-2 text-decoration-none">
-      <svg
-        width="40"
-        height="40"
-        viewBox="0 0 64 64"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        aria-hidden="true"
-      >
-        <rect
-          width="64"
-          height="64"
-          rx="14"
-          fill={isLight ? 'rgba(255,255,255,0.12)' : '#14532D'}
-        />
-        <rect x="19" y="19" width="26" height="26" stroke="#EAB308" strokeWidth="2.5" />
-        <rect
-          x="19"
-          y="19"
-          width="26"
-          height="26"
-          transform="rotate(45 32 32)"
-          stroke="#EAB308"
-          strokeWidth="2.5"
-        />
-        <circle cx="32" cy="32" r="5" fill="#FFFFFF" />
-      </svg>
+      <img
+  src="/logo-ALFADHIL.svg"
+  alt="Logo Pondok Pesantren ALFADHIL ARROZI"
+  style={{
+    height: '46px',
+    width: 'auto',
+    objectFit: 'contain',
+    display: 'block',
+    flexShrink: 0,
+  }}
+/>
       <div className="d-flex flex-column lh-1">
         <span
           className="font-heading fw-bold"
